@@ -41,13 +41,8 @@
 1. Descarga [`staples-tcg.exe`](../../releases/latest/download/staples-tcg.exe).
 2. Ábrelo. No hay que instalar nada.
 
-<details>
-<summary>Windows muestra un aviso o la ventana no abre</summary>
-
 - **Aviso de SmartScreen:** sale porque el programa no está firmado. Pulsa **Más información** y luego **Ejecutar de todas formas**.
 - **La ventana no abre en Windows 10:** instala [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), de Microsoft.
-
-</details>
 
 ## Guía rápida
 
