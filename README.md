@@ -1,25 +1,56 @@
+<div align="center">
+
 # Staples TCG
 
-Organiza tu colección de cartas de Pokémon TCG en los 9 separadores de la Deck Crafter's Collection y mira cuáles se juegan de verdad en torneos.
+**Tu colección de Pokémon TCG, ordenada y comparada con lo que se juega en torneos.**
 
-*[English below](#english)*
+[![Versión](https://img.shields.io/github/v/release/ZimCs/staples-tcg-app?label=versi%C3%B3n&color=c8202f)](../../releases/latest)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-2b78b8)](../../releases/latest)
+[![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-47800f)](LICENSE)
 
-- Reparte las cartas sola: atacantes, apoyo, robo, búsqueda, energía, disrupción, cambio, recuperación y otras.
-- Muestra en qué porcentaje de los mazos de torneo aparece cada carta.
-- Señala las cartas muy usadas que te faltan.
-- Textos de las cartas en español o en inglés; el idioma se cambia con un botón.
-- Funciona sin cuenta. Una vez descargadas las cartas, también sin conexión.
+**[Descargar para Windows](../../releases/latest/download/staples-tcg.exe)** · [Guía rápida](#guía-rápida) · [English](README.en.md)
 
-## Instalar en Windows
+</div>
 
-1. Descarga `staples-tcg.exe` desde [Releases](../../releases/latest).
+> [!NOTE]
+> Es una app sencilla que hice para uso personal, con asistencia de IA. Puede tener errores. Si encuentras uno, cuéntalo en [Issues](../../issues).
+
+## Qué hace
+
+- **Ordena tus cartas** en los 9 separadores de la Deck Crafter's Collection.
+- **Muestra cuánto se juega cada una** en los torneos recientes.
+- **Señala las cartas muy usadas que te faltan.**
+- **Está en español e inglés**, también los textos de las cartas.
+- **No pide cuenta** y, una vez descargadas las cartas, funciona sin conexión.
+
+| Separador | Para qué sirven sus cartas |
+|---|---|
+| Pokémon atacantes | Noquean a los Pokémon rivales |
+| Pokémon de apoyo | Ayudan desde la Banca |
+| Robo de cartas | Roban o buscan Entrenadores |
+| Buscar y preparar Pokémon | Encuentran y evolucionan a tus Pokémon |
+| Buscar y unir Energía | Dan Energía para atacar |
+| Disrupción y presión | Arrastran o estorban al rival |
+| Cambio y retirada | Mueven a tu Pokémon Activo |
+| Recuperación | Recuperan cartas descartadas |
+| Otras | Daño, curación, protección… |
+
+## Instalación
+
+1. Descarga [`staples-tcg.exe`](../../releases/latest/download/staples-tcg.exe).
 2. Ábrelo. No hay que instalar nada.
 
-El programa no está firmado, así que Windows puede mostrar un aviso: pulsa **Más información** y **Ejecutar de todas formas**. Si la ventana no abre en Windows 10, instala [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
+<details>
+<summary>Windows muestra un aviso o la ventana no abre</summary>
+
+- **Aviso de SmartScreen:** sale porque el programa no está firmado. Pulsa **Más información** y luego **Ejecutar de todas formas**.
+- **La ventana no abre en Windows 10:** instala [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), de Microsoft.
+
+</details>
 
 ## Guía rápida
 
-1. Abre **Añadir cartas y respaldos** y pega una lista de Limitless o TCG Live, en inglés o español:
+1. Abre **Añadir cartas y respaldos** y pega una lista de Limitless o TCG Live, en español o inglés:
 
    ```
    4 Lillie's Determination MEG 119
@@ -27,21 +58,28 @@ El programa no está firmado, así que Windows puede mostrar un aviso: pulsa **M
    ```
 
 2. Pulsa **Añadir**. Las cartas se suman a las que ya tienes.
-3. Pulsa una carta para ver su texto y su uso, o para cambiarla de separador.
-4. Cambia la cantidad sobre la propia carta; con 0 se quita.
-5. Al final está la lista de cartas muy usadas que te faltan.
 
-**¿Qué es una staple?** Aquí, una carta de Entrenador que aparece en al menos el 20 % de los mazos de los últimos 8 torneos Standard de Limitless con 50 jugadores o más. El porcentaje se cambia en `STAPLE`, en `clasificar.js`.
+| Para… | Haz esto |
+|---|---|
+| Leer una carta y ver su uso | Pulsa su imagen |
+| Cambiarla de separador | Pulsa su imagen y elige otro en **Separador** |
+| Cambiar la cantidad | Escríbela sobre la carta; con 0 se quita |
+| Ver qué te falta | Pulsa **Te faltan**, arriba |
+| Cambiar de idioma | Usa el botón de arriba a la derecha |
+| Empezar de cero | **Empezar lista nueva**; antes se guarda una copia |
+
+### ¿Qué cuenta como staple?
+
+Una carta de Entrenador que aparece en al menos el **20 %** de los mazos de los últimos 8 torneos Standard de Limitless con 50 jugadores o más. Es un criterio propio, no oficial.
 
 ## Tus datos
 
-Se guardan solo en tu equipo, en `%APPDATA%\staples-tcg` (Windows) o `~/.local/share/staples-tcg` (Linux):
+Tu colección se queda en tu equipo, en `%APPDATA%\staples-tcg`. Se guarda una copia por día, hasta 30, y puedes volver a cualquiera con **Restaurar respaldo**.
 
-- `coleccion.json`: tu colección.
-- `copias/`: una copia por día, las últimas 30. Se recuperan con **Restaurar respaldo**.
-- `cartas.json`, `uso.json` e `imagenes/`: descargas. Se pueden borrar.
+La app solo se conecta para descargar cartas, imágenes y resultados de torneos.
 
-## Ejecutar desde el código
+<details>
+<summary><b>Para desarrolladores</b></summary>
 
 Necesitas Python 3.
 
@@ -50,42 +88,21 @@ pip install -r requirements.txt
 python main.py
 ```
 
-En Linux hace falta también GTK con WebKit. En Fedora: `sudo dnf install python3-gobject webkit2gtk4.1`.
-
-Pruebas:
-
-```
-node test.js
-python test_main.py
-python test_interfaz.py
-```
-
 | Archivo | Contenido |
 |---|---|
-| `clasificar.js` | Separadores y reglas para clasificar |
+| `clasificar.js` | Separadores, reglas y porcentaje de staple (`STAPLE`) |
 | `index.html` | Interfaz y descargas |
 | `idiomas.js` | Textos en español e inglés |
 | `main.py` | Ventana, archivos e imágenes |
 
-## Fuentes
+Pruebas: `node test.js`, `python test_main.py` y `python test_interfaz.py`.
 
-Cartas de [pokemon-tcg-data](https://github.com/PokemonTCG/pokemon-tcg-data) y [TCGdex](https://tcgdex.dev). Torneos de [Limitless](https://limitlesstcg.com).
+</details>
 
-## Licencia
+## Créditos y licencia
 
-Copyright (C) 2026 ZimCs. El código se distribuye bajo la [GPL-3.0](LICENSE), sin garantía.
+Datos de [pokemon-tcg-data](https://github.com/PokemonTCG/pokemon-tcg-data), [TCGdex](https://tcgdex.dev) y [Limitless](https://limitlesstcg.com).
+
+Copyright (C) 2026 ZimCs. Código bajo licencia [GPL-3.0](LICENSE), sin garantía.
 
 Proyecto de fans, sin relación con Nintendo, Creatures, GAME FREAK ni The Pokémon Company. Los nombres, textos e imágenes de las cartas son de sus dueños y la licencia no los cubre.
-
-## English
-
-Sorts your Pokémon TCG collection into the 9 dividers of the Deck Crafter's Collection and shows how often each card is played in tournaments, including popular cards you are missing.
-
-1. Download `staples-tcg.exe` from [Releases](../../releases/latest) and open it. It is unsigned, so Windows may warn you: choose **More info**, then **Run anyway**.
-2. The button at the top right switches between English and Spanish.
-3. Open **Add cards and backups**, paste a Limitless or TCG Live list and press **Add**.
-4. Click a card to read its text, see its usage or move it to another divider.
-
-Your collection stays on your computer, in `%APPDATA%\staples-tcg`, with one backup per day. No account needed.
-
-Licensed under the [GPL-3.0](LICENSE). Fan project, not affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company.
