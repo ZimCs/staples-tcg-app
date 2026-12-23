@@ -65,6 +65,8 @@
 | Ver qué te falta | Pulsa **Te faltan**, arriba |
 | Cambiar de idioma | Usa el botón de arriba a la derecha |
 | Tener varias listas | **Nueva lista**, arriba; cambia entre ellas con el desplegable |
+| Llevar una carta a otra lista | Pulsa su imagen y usa **Mover** o **Copiar** |
+| Encontrar una carta | Escribe en el buscador; mira en todas tus listas |
 | Cambiar el nombre de una lista | **Renombrar**, arriba |
 | Borrar una lista | **Borrar esta lista**, en el panel; antes se guarda una copia |
 
@@ -76,9 +78,11 @@ Una carta de Entrenador que aparece en al menos el **20 %** de los mazos de los 
 
 ## Tus datos
 
-Tus listas se quedan en tu equipo, en `%APPDATA%\staples-tcg`. Se guarda una copia por día, hasta 30, y puedes volver a cualquiera con **Restaurar respaldo**. Un respaldo con varias listas las reemplaza todas; uno con una sola reemplaza la que tienes a la vista.
+Tus listas se quedan en tu equipo, en `%APPDATA%\staples-tcg`. Se guarda una copia por día, hasta 30, y puedes volver a cualquiera con **Restaurar respaldo**. Un respaldo con varias listas las reemplaza todas; uno con una sola se añade como lista aparte.
 
-La app solo se conecta para descargar cartas, imágenes y resultados de torneos.
+La app solo se conecta para descargar cartas, imágenes y resultados de torneos, y para ver en GitHub si hay una versión nueva. No envía tus listas; solo consulta las cartas que contienen.
+
+Desde la versión 1.5.0, el `.exe` se compila en este repositorio, a la vista en [Actions](../../actions).
 
 <details>
 <summary><b>Para desarrolladores</b></summary>

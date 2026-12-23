@@ -61,6 +61,8 @@
 | See what you are missing | Click **Missing**, at the top |
 | Change the language | Use the button at the top right |
 | Keep several lists | **New list**, at the top; switch between them with the drop-down |
+| Take a card to another list | Click its picture and use **Move** or **Copy** |
+| Find a card | Type in the search box; it looks in all your lists |
 | Rename a list | **Rename**, at the top |
 | Delete a list | **Delete this list**, in the panel; a copy is saved first |
 
@@ -70,9 +72,11 @@ A Trainer card played in at least **20%** of decks across the last 8 Standard to
 
 ## Your data
 
-Your lists stay on your computer, in `%APPDATA%\staples-tcg`. One copy is saved per day, up to 30, and you can go back to any of them with **Restore backup**. A backup with several lists replaces all of them; one with a single list replaces the list on screen.
+Your lists stay on your computer, in `%APPDATA%\staples-tcg`. One copy is saved per day, up to 30, and you can go back to any of them with **Restore backup**. A backup with several lists replaces all of them; one with a single list is added as a separate list.
 
-The app only connects to download cards, images and tournament results.
+The app only connects to download cards, images and tournament results, and to check GitHub for a new version. It does not send your lists; it only looks up the cards in them.
+
+Since version 1.5.0, the `.exe` is built in this repository, in the open, under [Actions](../../actions).
 
 <details>
 <summary><b>For developers</b></summary>
