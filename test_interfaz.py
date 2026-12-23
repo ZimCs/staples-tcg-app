@@ -106,7 +106,7 @@ def probar(ventana, d):
     js("document.getElementById('guardar').click()")
     esperar(lambda: nombres() == ["", "Lista 2"] and guardada() == [], "no creó la lista")
     esperar(listo, "no reactivó los botones")
-    js("document.getElementById('renombrar').click(); document.getElementById('nombre').value = 'No'; document.querySelector('#nombrar [formnovalidate]').click()")
+    js("document.getElementById('renombrar').click(); document.getElementById('nombre').value = 'No'; document.getElementById('cancelar').click()")
     esperar(lambda: js("!document.getElementById('nombrar').open"), "no se cerró al cancelar")
     time.sleep(0.3)
     assert nombres() == ["", "Lista 2"], "cambió el nombre al cancelar"

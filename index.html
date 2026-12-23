@@ -91,8 +91,8 @@
   <form method="dialog">
     <label for="nombre" data-t="nombre"></label>
     <input id="nombre" maxlength="60" autocomplete="off" required>
-    <button class="menor" id="guardar" value="si" data-t="guardar"></button>
-    <button class="menor" value="" formnovalidate data-t="cancelar"></button>
+    <button class="menor" id="guardar" data-t="guardar"></button>
+    <button type="button" class="menor" id="cancelar" data-t="cancelar"></button>
   </form>
 </dialog>
 <script src="clasificar.js"></script>
@@ -471,14 +471,14 @@ async function copiarAntes() {
   try { await cola; await pywebview.api.copiar(); } finally { activar(true); }
 }
 
-// Nombre escrito, o '' si se cancela.
+// Nombre escrito. Si se cancela, la promesa no se resuelve; el evento close no llega con la ventana oculta en Windows.
 function pedirNombre(valor) {
-  $('nombrar').returnValue = '';
   $('nombre').value = valor;
   $('nombrar').showModal();
   $('nombre').select();
-  return new Promise(r => { $('nombrar').onclose = () => r($('nombrar').returnValue && $('nombre').value.trim()); });
+  return new Promise(r => { $('nombrar').querySelector('form').onsubmit = () => r($('nombre').value.trim()); });
 }
+$('cancelar').onclick = () => $('nombrar').close();
 
 $('listas').onchange = () => mostrar(+$('listas').value);
 
