@@ -15,6 +15,8 @@
 > [!NOTE]
 > Es una app sencilla que hice para uso personal, con asistencia de IA. Puede tener errores. Si encuentras uno, cuéntalo en [Issues](../../issues).
 
+![Una lista ordenada en separadores, con el uso de cada carta en torneos](capturas/lista.png)
+
 ## Qué hace
 
 - **Ordena tus cartas** en los 9 separadores de la Deck Crafter's Collection.
@@ -65,6 +67,8 @@
 | Tener varias listas | **Nueva lista**, arriba; cambia entre ellas con el desplegable |
 | Cambiar el nombre de una lista | **Renombrar**, arriba |
 | Borrar una lista | **Borrar esta lista**, en el panel; antes se guarda una copia |
+
+![Ficha de Night Stretcher con su texto en español y su uso en torneos](capturas/ficha.png)
 
 ### ¿Qué cuenta como staple?
 
