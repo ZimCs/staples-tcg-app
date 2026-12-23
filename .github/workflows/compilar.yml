@@ -23,7 +23,7 @@ jobs:
       - run: python test_main.py
       - run: python test_interfaz.py
       - run: python empaquetar/licencias.py LICENCIAS-DE-TERCEROS.txt
-      - run: pyinstaller --onefile --windowed --name staples-tcg --add-data "index.html;." --add-data "clasificar.js;." --add-data "idiomas.js;." --add-data "LICENSE;." --add-data "LICENCIAS-DE-TERCEROS.txt;." main.py
+      - run: pyinstaller --onefile --windowed --name staples-tcg --icon empaquetar/icono.ico --add-data "index.html;." --add-data "clasificar.js;." --add-data "idiomas.js;." --add-data "LICENSE;." --add-data "LICENCIAS-DE-TERCEROS.txt;." main.py
       - run: python empaquetar/probar.py dist/staples-tcg.exe
       - run: mv LICENCIAS-DE-TERCEROS.txt dist/
       - uses: actions/upload-artifact@v7
