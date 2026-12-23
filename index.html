@@ -49,11 +49,20 @@
   .ficha img { width: 240px; max-width: 100%; align-self: flex-start; border-radius: 10px; }
   .ficha > div { flex: 1 1 260px; } .ficha h3 { margin: 14px 0 4px; font-size: 1rem; } .ficha p { margin: 0 0 6px; }
   select { display: block; width: 100%; margin-top: 4px; padding: 6px; border: 1px solid var(--borde); border-radius: 5px; background: var(--fondo); color: inherit; }
+  .listas { display: flex; flex-wrap: wrap; gap: 8px; }
+  .listas select { width: auto; max-width: 220px; margin: 0; background: var(--panel); font: inherit; }
+  #nombre { display: block; width: 100%; margin: 4px 0 16px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: inherit; font: inherit; }
+  #nombrar { width: min(380px, 94vw); }
   footer { font-size: .85rem; }
   a { color: #8fc7ff; }
 </style>
 <header id="barra">
   <h1>Staples TCG</h1>
+  <div class="listas">
+    <select id="listas" disabled data-t-aria-label="listas"></select>
+    <button class="menor" id="renombrar" disabled data-t="renombrar"></button>
+    <button class="menor" id="nueva" disabled data-t="nueva"></button>
+  </div>
   <input type="search" id="buscar" data-t-placeholder="buscar" data-t-aria-label="buscar">
   <button class="menor" id="idioma" data-t="otroIdioma"></button>
   <nav id="separadores" data-t-aria-label="separadores"></nav>
@@ -68,7 +77,7 @@
   <div class="respaldo">
     <button class="menor" id="exportar" disabled data-t="exportar"></button>
     <button class="menor" id="restaurar" disabled data-t="restaurar"></button>
-    <button class="menor" id="vaciar" disabled data-t="vaciar"></button>
+    <button class="menor" id="borrar" disabled data-t="borrar"></button>
   </div>
   <p class="suave" data-t="seGuarda"></p>
 </details>
@@ -78,6 +87,14 @@
 <main id="resultado"></main>
 <footer class="suave"><span data-t="pie"></span> <a href="https://github.com/ZimCs/staples-tcg-app" target="_blank" rel="noopener" data-t="codigo"></a></footer>
 <dialog id="ficha" aria-labelledby="titulo"></dialog>
+<dialog id="nombrar" data-t-aria-label="nombre">
+  <form method="dialog">
+    <label for="nombre" data-t="nombre"></label>
+    <input id="nombre" maxlength="60" autocomplete="off" required>
+    <button class="menor" id="guardar" value="si" data-t="guardar"></button>
+    <button class="menor" value="" formnovalidate data-t="cancelar"></button>
+  </form>
+</dialog>
 <script src="clasificar.js"></script>
 <script src="idiomas.js"></script>
 <script>
@@ -104,6 +121,7 @@ function aplicarIdioma() {
   document.documentElement.lang = idioma;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx(e.dataset.t);
   for (const a of ['placeholder', 'aria-label']) for (const e of document.querySelectorAll(`[data-t-${a}]`)) e.setAttribute(a, tx(e.getAttribute(`data-t-${a}`)));
+  ponerListas();
   decir(...ultimoEstado);
 }
 
@@ -255,14 +273,20 @@ async function bajarUso() {
 }
 
 // Pantalla
+// mazo y manual son los de la lista a la vista; respaldo() los pasa a listas[actual].
 let mazo = [], padre = new Map(), uso = null, manual = {}, cola = Promise.resolve();
+let listas = [{ nombre: '', coleccion: [], manual: {} }], actual = 0;
+const nombreLista = i => listas[i].nombre || tx('nombreLista', i + 1);
 const claveManual = c => normalizar(c.nombre) + (c.supertype === 'Pokémon' ? `|${c.set}|${c.numero}` : '');
 const basicas = cartas => cartas.map(({ cantidad, nombre, set, numero }) => ({ cantidad, nombre, set, numero }));
 const usoDe = c => uso?.cartas[normalizar(c.nombre)];
 const num = x => x.toLocaleString(idioma, { maximumFractionDigits: 1 });
 const pct = x => num(x) + (idioma === 'es' ? ' %' : '%');
 
-const respaldo = () => JSON.stringify({ coleccion: basicas(mazo), manual });
+function respaldo() {
+  listas[actual] = { nombre: listas[actual].nombre, coleccion: basicas(mazo), manual };
+  return JSON.stringify({ listas, actual });
+}
 // En cola, para que se guarde en orden.
 function guardarTodo() {
   const texto = respaldo();
@@ -403,7 +427,7 @@ function ponerUso() {
   $('uso').textContent = uso ? tx('uso', uso.listas, uso.torneos, new Date(uso.fecha).toLocaleDateString(idioma)) : tx('sinUso');
 }
 
-function activar(si) { for (const b of document.querySelectorAll('#formulario button, .respaldo button')) b.disabled = !si; }
+function activar(si) { for (const b of document.querySelectorAll('#formulario button, .respaldo button, .listas > *')) b.disabled = !si; }
 
 async function anadir(cartas) {
   activar(false);
@@ -422,6 +446,58 @@ async function anadir(cartas) {
     guardarImagenes(nuevas.mazo);
   } finally { activar(true); }
 }
+
+function ponerListas() {
+  $('listas').replaceChildren(...listas.map((_, i) => el('option', { value: i }, nombreLista(i))));
+  $('listas').value = actual;
+}
+
+async function mostrar(i) {
+  const { coleccion } = listas[i];
+  actual = i; mazo = []; manual = listas[i].manual;
+  // Que no se pueda editar lo viejo mientras tanto: se guardaría una lista vacía.
+  $('resultado').replaceChildren(); $('separadores').replaceChildren();
+  ponerListas();
+  if (coleccion.length) return anadir(coleccion);
+  guardarTodo();
+  if (uso) pintar();
+  $('panel').open = true;
+  decir('vacia');
+  activar(true);
+}
+
+async function copiarAntes() {
+  activar(false);
+  try { await cola; await pywebview.api.copiar(); } finally { activar(true); }
+}
+
+// Nombre escrito, o '' si se cancela.
+function pedirNombre(valor) {
+  $('nombrar').returnValue = '';
+  $('nombre').value = valor;
+  $('nombrar').showModal();
+  $('nombre').select();
+  return new Promise(r => { $('nombrar').onclose = () => r($('nombrar').returnValue && $('nombre').value.trim()); });
+}
+
+$('listas').onchange = () => mostrar(+$('listas').value);
+
+$('nueva').onclick = async () => {
+  let n = listas.length + 1;
+  while (listas.some((_, i) => nombreLista(i) === tx('nombreLista', n))) n++;
+  const nombre = await pedirNombre(tx('nombreLista', n));
+  if (!nombre) return;
+  listas.push({ nombre, coleccion: [], manual: {} });
+  await mostrar(listas.length - 1);
+};
+
+$('renombrar').onclick = async () => {
+  const nombre = await pedirNombre(nombreLista(actual));
+  if (!nombre) return;
+  listas[actual].nombre = nombre;
+  guardarTodo();
+  ponerListas();
+};
 
 $('formulario').onsubmit = async ev => {
   ev.preventDefault();
@@ -442,26 +518,27 @@ $('restaurar').onclick = async () => {
   try {
     const texto = await pywebview.api.abrir_respaldo();
     if (!texto) return;
-    const nuevo = leerRespaldo(texto);
-    if (mazo.length && !confirm(tx('confirmaRestaurar', nuevo.coleccion.length))) return;
-    mazo = []; manual = nuevo.manual;
-    // Que no se pueda editar lo viejo mientras tanto: se guardaría una colección vacía.
-    $('resultado').replaceChildren(); $('separadores').replaceChildren();
-    await anadir(nuevo.coleccion);
+    const nuevo = leerRespaldo(texto), [primera] = nuevo.listas;
+    // Un respaldo de una sola lista reemplaza la que está a la vista; las demás no se tocan.
+    const una = nuevo.listas.length === 1;
+    if (una ? mazo.length : listas.some(l => l.coleccion.length)) {
+      if (!confirm(una ? tx('confirmaRestaurar', nombreLista(actual), primera.coleccion.length) : tx('confirmaRestaurarTodas', nuevo.listas.length))) return;
+      await copiarAntes();
+    }
+    if (una) listas[actual] = { ...primera, nombre: primera.nombre || listas[actual].nombre };
+    else listas = nuevo.listas;
+    await mostrar(una ? actual : nuevo.actual);
   } catch (e) { decir('noRestaure', detalle(e)); }
 };
 
-$('vaciar').onclick = async () => {
-  if (!mazo.length || !confirm(tx('confirmaVaciar', mazo.length))) return;
-  activar(false);
+$('borrar').onclick = async () => {
+  if (listas.length === 1 && !mazo.length || !confirm(tx('confirmaBorrar', nombreLista(actual), mazo.length))) return;
   try {
-    await cola;
-    await pywebview.api.copiar();
-    mazo = []; manual = {};
-    guardarTodo();
-    pintar();
-    decir('listaNueva');
-  } catch (e) { decir('noVacie', detalle(e)); } finally { activar(true); }
+    await copiarAntes();
+    listas.splice(actual, 1);
+    if (!listas.length) listas.push({ nombre: '', coleccion: [], manual: {} });
+    await mostrar(Math.max(0, actual - 1));
+  } catch (e) { decir('noBorre', detalle(e)); }
 };
 
 function filtrar() {
@@ -491,12 +568,12 @@ addEventListener('pywebviewready', async () => {
   if (ajustes?.idioma in TEXTOS) { idioma = ajustes.idioma; aplicarIdioma(); }
   try {
     const texto = await pywebview.api.leer('coleccion');
-    const datos = texto ? leerRespaldo(texto) : { coleccion: [], manual: {} };
-    manual = datos.manual;
-    if (datos.coleccion.length) { $('panel').open = false; await anadir(datos.coleccion); }
-    else { decir('vacia'); activar(true); }
+    if (texto) ({ listas, actual } = leerRespaldo(texto));
+    $('panel').open = false;
+    await mostrar(actual);
   } catch (e) {
     // Sin activar Añadir: guardar ahora pisaría el archivo dañado.
+    $('panel').open = true;
     decir('noLei', detalle(e));
     $('restaurar').disabled = false;
   }

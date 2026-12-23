@@ -56,8 +56,11 @@ const coleccion = [{ cantidad: 3, nombre: 'Ultra Ball', set: 'MEG', numero: '131
 const nuevas = sumar(coleccion, leerLista('2 Ultra Ball MEG 131\n1 Ultra Ball SVI 196\n1 Ultra Ball SVI 0196').cartas);
 assert.equal(coleccion[0].cantidad, 5);
 assert.deepEqual(nuevas, [{ cantidad: 2, nombre: 'Ultra Ball', set: 'SVI', numero: '196' }]);
-assert.deepEqual(leerRespaldo(JSON.stringify({ coleccion, manual: { a: 'robo', b: 'nada' } })), { coleccion, manual: { a: 'robo' } });
+assert.deepEqual(leerRespaldo(JSON.stringify({ coleccion, manual: { a: 'robo', b: 'nada' } })), { listas: [{ nombre: '', coleccion, manual: { a: 'robo' } }], actual: 0 }, 'lee el formato de una sola lista');
+const varias = { listas: [{ nombre: 'A', coleccion, manual: {} }, { nombre: 'B', coleccion: [], manual: { a: 'robo' } }], actual: 1 };
+assert.deepEqual(leerRespaldo(JSON.stringify(varias)), varias);
+assert.equal(leerRespaldo(JSON.stringify({ ...varias, actual: 7 })).actual, 0);
 const uso = { listas: 100, cartas: { 'ultra ball': { listas: 90 }, 'pokegear 3.0': { nombre: 'Pokégear 3.0', listas: 20 }, judge: { nombre: 'Judge', listas: 60 }, 'fire energy': { listas: 50 }, potion: { listas: 19 } } };
 assert.deepEqual(faltantes(coleccion, uso).map(c => c.nombre), ['Judge', 'Pokégear 3.0']);
-for (const malo of ['{}', 'x', '{"coleccion":[{"cantidad":-1,"nombre":"A","set":"","numero":""}]}']) assert.throws(() => leerRespaldo(malo));
+for (const malo of ['{}', 'x', '{"listas":[]}', '{"listas":{}}', '{"listas":[{"coleccion":[]},null]}', '{"coleccion":[{"cantidad":-1,"nombre":"A","set":"","numero":""}]}']) assert.throws(() => leerRespaldo(malo));
 console.log('ok');

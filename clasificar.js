@@ -138,12 +138,19 @@ function faltantes(coleccion, uso) {
     .map(([n, u]) => ({ nombre: n, ...u }));
 }
 
+// Acepta también el formato de una sola lista, { coleccion, manual }.
 function leerRespaldo(texto) {
-  const { coleccion, manual } = JSON.parse(texto);
+  const datos = JSON.parse(texto), listas = datos.listas ?? [datos];
   const valida = c => Number.isInteger(c?.cantidad) && c.cantidad > 0 && [c.nombre, c.set, c.numero].every(x => typeof x === 'string') && c.nombre;
-  if (!Array.isArray(coleccion) || !coleccion.every(valida)) throw new Error('respaldoInvalido');
+  if (!Array.isArray(listas) || !listas.length || !listas.every(l => Array.isArray(l?.coleccion) && l.coleccion.every(valida))) throw new Error('respaldoInvalido');
   const ids = CATEGORIAS.map(c => c.id);
-  return { coleccion, manual: Object.fromEntries(Object.entries(manual ?? {}).filter(([, v]) => ids.includes(v))) };
+  return {
+    listas: listas.map(({ nombre, coleccion, manual }) => ({
+      nombre: typeof nombre === 'string' ? nombre : '', coleccion,
+      manual: Object.fromEntries(Object.entries(manual ?? {}).filter(([, v]) => ids.includes(v))),
+    })),
+    actual: Math.max(0, listas.findIndex((_, i) => i === datos.actual)),
+  };
 }
 
 if (typeof module !== 'undefined') module.exports = { CATEGORIAS, FUNCIONES, clasificar, categorizar, leerLista, sumar, faltantes, leerRespaldo, normalizar, esEnergiaBasica };
