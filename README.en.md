@@ -32,13 +32,13 @@ Download [`staples-tcg.exe`](../../releases/latest/download/staples-tcg.exe) and
    4 Ultra Ball MEG 131
    ```
 
-2. Press **Add**. The cards are added to the ones you already have.
+2. Press **Add**. The cards are added to the list on screen. Use **New list** and **Rename**, at the top, to keep several lists.
 3. Click a card to read it, see its usage or move it to another divider.
 4. Type over the quantity to change it; 0 removes the card.
 
 A **staple** here is a Trainer card played in at least 20% of decks across the last 8 Standard tournaments on Limitless with 50 or more players.
 
-Your collection stays on your computer, in `%APPDATA%\staples-tcg`, with one backup per day.
+Your lists stay on your computer, in `%APPDATA%\staples-tcg`, with one backup per day.
 
 ## License
 

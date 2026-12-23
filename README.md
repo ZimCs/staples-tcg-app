@@ -20,6 +20,7 @@
 - **Ordena tus cartas** en los 9 separadores de la Deck Crafter's Collection.
 - **Muestra cuánto se juega cada una** en los torneos recientes.
 - **Señala las cartas muy usadas que te faltan.**
+- **Guarda varias listas**, cada una con su nombre.
 - **Está en español e inglés**, también los textos de las cartas.
 - **No pide cuenta** y, una vez descargadas las cartas, funciona sin conexión.
 
@@ -57,7 +58,7 @@
    4 Ultra Ball MEG 131
    ```
 
-2. Pulsa **Añadir**. Las cartas se suman a las que ya tienes.
+2. Pulsa **Añadir**. Las cartas se suman a la lista que tienes a la vista.
 
 | Para… | Haz esto |
 |---|---|
@@ -66,7 +67,9 @@
 | Cambiar la cantidad | Escríbela sobre la carta; con 0 se quita |
 | Ver qué te falta | Pulsa **Te faltan**, arriba |
 | Cambiar de idioma | Usa el botón de arriba a la derecha |
-| Empezar de cero | **Empezar lista nueva**; antes se guarda una copia |
+| Tener varias listas | **Nueva lista**, arriba; cambia entre ellas con el desplegable |
+| Cambiar el nombre de una lista | **Renombrar**, arriba |
+| Borrar una lista | **Borrar esta lista**, en el panel; antes se guarda una copia |
 
 ### ¿Qué cuenta como staple?
 
@@ -74,7 +77,7 @@ Una carta de Entrenador que aparece en al menos el **20 %** de los mazos de los 
 
 ## Tus datos
 
-Tu colección se queda en tu equipo, en `%APPDATA%\staples-tcg`. Se guarda una copia por día, hasta 30, y puedes volver a cualquiera con **Restaurar respaldo**.
+Tus listas se quedan en tu equipo, en `%APPDATA%\staples-tcg`. Se guarda una copia por día, hasta 30, y puedes volver a cualquiera con **Restaurar respaldo**. Un respaldo con varias listas las reemplaza todas; uno con una sola reemplaza la que tienes a la vista.
 
 La app solo se conecta para descargar cartas, imágenes y resultados de torneos.
 
