@@ -52,6 +52,10 @@
   .listas { display: flex; flex-wrap: wrap; gap: 8px; }
   .listas select { width: auto; max-width: 220px; margin: 0; background: var(--panel); font: inherit; }
   #nombre { display: block; width: 100%; margin: 4px 0 16px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: inherit; font: inherit; }
+  .llevar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 12px; }
+  .llevar label { flex: 1 1 140px; }
+  .llevar input { width: 4.5em; padding: 6px; border: 1px solid var(--borde); border-radius: 5px; background: var(--fondo); color: inherit; font: inherit; }
+  #otras { align-items: center; } #otras:empty, #version:empty { display: none; }
   #nombrar { width: min(380px, 94vw); }
   footer { font-size: .85rem; }
   a { color: #8fc7ff; }
@@ -82,8 +86,10 @@
   <p class="suave" data-t="seGuarda"></p>
 </details>
 <div id="estado" role="status"></div>
+<p id="version"></p>
 <p id="uso" class="suave"></p>
 <p id="nada" role="status"></p>
+<div id="otras" class="respaldo"></div>
 <main id="resultado"></main>
 <footer class="suave"><span data-t="pie"></span> <a href="https://github.com/ZimCs/staples-tcg-app" target="_blank" rel="noopener" data-t="codigo"></a></footer>
 <dialog id="ficha" aria-labelledby="titulo"></dialog>
@@ -100,6 +106,7 @@
 <script>
 const DATOS = 'https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/';
 const TORNEOS = 'https://play.limitlesstcg.com/api/tournaments';
+const APP = 'ZimCs/staples-tcg-app';
 const TCGDEX = 'https://api.tcgdex.net/v2';
 const $ = id => document.getElementById(id);
 
@@ -122,6 +129,7 @@ function aplicarIdioma() {
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx(e.dataset.t);
   for (const a of ['placeholder', 'aria-label']) for (const e of document.querySelectorAll(`[data-t-${a}]`)) e.setAttribute(a, tx(e.getAttribute(`data-t-${a}`)));
   ponerListas();
+  ponerVersion();
   decir(...ultimoEstado);
 }
 
@@ -275,10 +283,12 @@ async function bajarUso() {
 // Pantalla
 // mazo y manual son los de la lista a la vista; respaldo() los pasa a listas[actual].
 let mazo = [], padre = new Map(), uso = null, manual = {}, cola = Promise.resolve();
+let versionNueva = '';
 let listas = [{ nombre: '', coleccion: [], manual: {} }], actual = 0;
 const nombreLista = i => listas[i].nombre || tx('nombreLista', i + 1);
 const claveManual = c => normalizar(c.nombre) + (c.supertype === 'Pokémon' ? `|${c.set}|${c.numero}` : '');
 const basicas = cartas => cartas.map(({ cantidad, nombre, set, numero }) => ({ cantidad, nombre, set, numero }));
+const textoDe = c => normalizar(`${c.nombre} ${cache?.cartas[claveCarta(c)]?.es?.name ?? ''} ${c.set} ${c.numero}`);
 const usoDe = c => uso?.cartas[normalizar(c.nombre)];
 const num = x => x.toLocaleString(idioma, { maximumFractionDigits: 1 });
 const pct = x => num(x) + (idioma === 'es' ? ' %' : '%');
@@ -336,11 +346,34 @@ function abrirFicha(c) {
       guardarTodo(); pintar();
     };
     datos.append(el('label', {}, tx('separador'), mover));
+    if (listas.length > 1) datos.append(llevar(c));
   }
   const img = el('img', { alt: '' }), cuerpo = el('div', { className: 'ficha' }, img, datos);
   ponerImagen(c, img);
   $('ficha').replaceChildren(cuerpo, el('form', { method: 'dialog' }, el('button', { className: 'menor', autofocus: true }, tx('cerrar'))));
   $('ficha').showModal();
+}
+
+// Mueve o copia una carta a otra lista.
+function llevar(c) {
+  const destino = el('select', {}, ...listas.flatMap((_, i) => i === actual ? [] : el('option', { value: i }, nombreLista(i))));
+  const copias = el('input', { type: 'number', min: 1, max: c.cantidad, step: 1, value: c.cantidad, required: true, ariaLabel: tx('cantidad', c.nombre) });
+  const onsubmit = ev => {
+    ev.preventDefault();
+    const n = copias.valueAsNumber, i = +destino.value, otra = listas[i], clave = claveManual(c);
+    otra.coleccion.push(...sumar(otra.coleccion, basicas([{ ...c, cantidad: n }])));
+    if (manual[clave]) otra.manual[clave] ??= manual[clave];
+    if (ev.submitter.value === 'mover') {
+      c.cantidad -= n;
+      if (!c.cantidad) mazo.splice(mazo.indexOf(c), 1);
+    }
+    guardarTodo();
+    $('ficha').close();
+    pintar();
+    decir('llevadas', n, c.nombre, nombreLista(i));
+  };
+  return el('form', { className: 'llevar', onsubmit }, el('label', {}, tx('llevar'), destino), copias,
+    ...['mover', 'copiar'].map(v => el('button', { className: 'menor', value: v }, tx(v))));
 }
 
 function foto(c, abrir, ...encima) {
@@ -371,7 +404,7 @@ function pintarCarta(c) {
     cantidad.value = c.cantidad;
   };
   const carta = el('article', {}, foto(c, () => abrirFicha(c), el('label', {}, '× ', cantidad)), el('strong', {}, c.nombre), ...(uso ? barraDeUso(frecuencia) : []), chips);
-  carta.busca = () => normalizar(`${c.nombre} ${c.es?.name ?? ''} ${c.set} ${c.numero}`);
+  carta.busca = () => textoDe(c);
   return carta;
 }
 
@@ -387,6 +420,8 @@ function pintarFaltante(c) {
   };
   const carta = el('article', {}, foto(c, abrir), el('strong', {}, c.nombre), ...barraDeUso(100 * c.listas / uso.listas),
     el('div', {}, tx('copias', num(c.copias / c.listas))));
+  const donde = listas.flatMap((l, i) => i !== actual && l.coleccion.some(x => normalizar(x.nombre) === normalizar(c.nombre)) ? nombreLista(i) : []);
+  if (donde.length) carta.append(el('div', { className: 'chips' }, el('span', {}, tx('laTienes', donde.join(', ')))));
   carta.busca = () => normalizar(c.nombre);
   return carta;
 }
@@ -460,7 +495,7 @@ async function mostrar(i) {
   ponerListas();
   if (coleccion.length) return anadir(coleccion);
   guardarTodo();
-  if (uso) pintar();
+  if (uso) pintar(); else filtrar();
   $('panel').open = true;
   decir('vacia');
   activar(true);
@@ -519,15 +554,23 @@ $('restaurar').onclick = async () => {
     const texto = await pywebview.api.abrir_respaldo();
     if (!texto) return;
     const nuevo = leerRespaldo(texto), [primera] = nuevo.listas;
-    // Un respaldo de una sola lista reemplaza la que está a la vista; las demás no se tocan.
-    const una = nuevo.listas.length === 1;
-    if (una ? mazo.length : listas.some(l => l.coleccion.length)) {
-      if (!confirm(una ? tx('confirmaRestaurar', nombreLista(actual), primera.coleccion.length) : tx('confirmaRestaurarTodas', nuevo.listas.length))) return;
+    if (nuevo.listas.length === 1) {
+      // Una sola lista se añade aparte, o ocupa la actual si está vacía.
+      if (!mazo.length) listas[actual] = { ...primera, nombre: primera.nombre || listas[actual].nombre };
+      else {
+        const usados = listas.map((_, i) => nombreLista(i)), base = primera.nombre || tx('nombreLista', listas.length + 1);
+        let nombre = base;
+        for (let n = 2; usados.includes(nombre); n++) nombre = `${base} (${n})`;
+        listas.push({ ...primera, nombre });
+      }
+      return await mostrar(mazo.length ? listas.length - 1 : actual);
+    }
+    if (listas.some(l => l.coleccion.length)) {
+      if (!confirm(tx('confirmaRestaurarTodas', nuevo.listas.length))) return;
       await copiarAntes();
     }
-    if (una) listas[actual] = { ...primera, nombre: primera.nombre || listas[actual].nombre };
-    else listas = nuevo.listas;
-    await mostrar(una ? actual : nuevo.actual);
+    listas = nuevo.listas;
+    await mostrar(nuevo.actual);
   } catch (e) { decir('noRestaure', detalle(e)); }
 };
 
@@ -548,7 +591,22 @@ function filtrar() {
     for (const a of cartas) a.hidden = !a.busca().includes(busca);
     s.hidden = !!busca && cartas.every(a => a.hidden);
   }
-  $('nada').textContent = busca && !document.querySelector('section:not([hidden])') ? tx('nada') : '';
+  const otras = busca ? listas.flatMap((l, i) => i === actual ? [] : l.coleccion.filter(c => textoDe(c).includes(busca))
+    .map(c => el('button', { className: 'menor', disabled: $('listas').disabled, onclick: () => mostrar(i) }, `${c.cantidad} × ${[c.nombre, c.set, c.numero].filter(Boolean).join(' ')} · ${nombreLista(i)}`))) : [];
+  $('otras').replaceChildren(...(otras.length ? [tx('otras'), ...otras] : []));
+  $('nada').textContent = busca && !otras.length && !document.querySelector('section:not([hidden])') ? tx('nada') : '';
+}
+function ponerVersion() {
+  $('version').replaceChildren(...(versionNueva ? [el('a', { href: `https://github.com/${APP}/releases/latest`, target: '_blank', rel: 'noopener' }, tx('versionNueva', versionNueva))] : []));
+}
+async function buscarVersion() {
+  try {
+    const mia = await pywebview.api.version();
+    if (!mia) return;
+    const { tag_name } = await json(`https://api.github.com/repos/${APP}/releases/latest`);
+    if (esPosterior(tag_name, mia)) versionNueva = tag_name;
+    ponerVersion();
+  } catch (e) { console.warn(e); }
 }
 $('buscar').oninput = filtrar;
 $('ficha').onclick = ev => { if (ev.target === $('ficha')) $('ficha').close(); };
@@ -566,6 +624,7 @@ aplicarIdioma();
 addEventListener('pywebviewready', async () => {
   const ajustes = await pywebview.api.leer('ajustes').then(JSON.parse).catch(() => null);
   if (ajustes?.idioma in TEXTOS) { idioma = ajustes.idioma; aplicarIdioma(); }
+  buscarVersion();
   try {
     const texto = await pywebview.api.leer('coleccion');
     if (texto) ({ listas, actual } = leerRespaldo(texto));

@@ -153,4 +153,7 @@ function leerRespaldo(texto) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { CATEGORIAS, FUNCIONES, clasificar, categorizar, leerLista, sumar, faltantes, leerRespaldo, normalizar, esEnergiaBasica };
+// ¿La etiqueta publicada (v1.10.0) es posterior a la versión instalada (1.9.0)?
+const esPosterior = (etiqueta, version) => etiqueta.replace(/^v/, '').localeCompare(version, 'en', { numeric: true }) > 0;
+
+if (typeof module !== 'undefined') module.exports = { CATEGORIAS, FUNCIONES, clasificar, categorizar, leerLista, sumar, faltantes, leerRespaldo, esPosterior, normalizar, esEnergiaBasica };

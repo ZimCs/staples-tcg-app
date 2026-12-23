@@ -1,8 +1,10 @@
+# Copia de empaquetar/compilar-publico.yml: publicar.sh la reemplaza en cada versión.
 name: Compilar
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -23,7 +25,13 @@ jobs:
       - run: python test_main.py
       - run: python test_interfaz.py
       - run: python empaquetar/licencias.py LICENCIAS-DE-TERCEROS.txt
-      - run: pyinstaller --onefile --windowed --name staples-tcg --icon empaquetar/icono.ico --add-data "index.html;." --add-data "clasificar.js;." --add-data "idiomas.js;." --add-data "LICENSE;." --add-data "LICENCIAS-DE-TERCEROS.txt;." main.py
+      - run: python empaquetar/version.py version.txt
+      - run: pyinstaller --onefile --windowed --name staples-tcg --version-file version.txt --icon empaquetar/icono.ico --add-data "index.html;." --add-data "clasificar.js;." --add-data "idiomas.js;." --add-data "LICENSE;." --add-data "LICENCIAS-DE-TERCEROS.txt;." main.py
+      - name: Comprobar los datos de versión
+        run: |
+          $info = (Get-Item dist/staples-tcg.exe).VersionInfo
+          "$($info.ProductName) $($info.ProductVersion)"
+          if ("$($info.ProductName) $($info.ProductVersion)" -ne "Staples TCG $(python -c 'import main; print(main.VERSION)')") { exit 1 }
       - run: python empaquetar/probar.py dist/staples-tcg.exe
       - run: mv LICENCIAS-DE-TERCEROS.txt dist/
       - uses: actions/upload-artifact@v7
@@ -33,3 +41,19 @@ jobs:
             dist/staples-tcg.exe
             dist/LICENCIAS-DE-TERCEROS.txt
           if-no-files-found: error
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

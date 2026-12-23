@@ -8,6 +8,11 @@ carta = lambda nombre, n: {"cantidad": n, "nombre": nombre, "set": "", "numero":
 uso = lambda nombre, listas: {"nombre": nombre, "set": "", "numero": "", "listas": listas, "copias": listas * 2, "mazos": {}}
 
 
+class ApiPrueba(Api):
+    def version(self):
+        return None  # Sin versión no consulta GitHub.
+
+
 def probar(ventana, d):
     js = ventana.evaluate_js
     leido = lambda: json.loads((d / "coleccion.json").read_text("utf-8"))
@@ -85,7 +90,7 @@ def probar(ventana, d):
     antes = guardada()
     js("window.confirm = () => true; window.original = conCache;"
        "window.conCache = async c => { await new Promise(r => window.seguir = r); return original(c); };"
-       f"pywebview.api.abrir_respaldo = async () => {json.dumps(json.dumps({'coleccion': [carta('Switch', 4)], 'manual': {}}))};"
+       f"pywebview.api.abrir_respaldo = async () => {json.dumps(json.dumps({'listas': [{'nombre': 'Base', 'coleccion': [carta('Switch', 4)], 'manual': {}}]}))};"
        "document.getElementById('restaurar').click();")
     esperar(lambda: js("!!window.seguir"), "no empezó a restaurar")
     assert js("document.querySelectorAll('#resultado input, #resultado select').length") == 0, "se puede editar a media restauración"
@@ -93,6 +98,14 @@ def probar(ventana, d):
     js("seguir()")
     esperar(lambda: guardada() == [carta("Switch", 4)], "no guardó lo restaurado")
     esperar(estado("4 cartas, 1 distintas."), "no mostró lo restaurado")
+    esperar(listo, "no reactivó los botones")
+    assert leido()["listas"][0]["coleccion"] == antes, "restaurar pisó la lista anterior"
+    elegir = lambda i: js("{ const s = document.getElementById('listas'); s.value = %d; s.onchange(); }" % i)
+    js("window.conCache = original")
+    elegir(0)
+    esperar(lambda: leido()["actual"] == 0 and listo(), "no cambió de lista")
+    js("document.getElementById('borrar').click()")
+    esperar(lambda: nombres() == ["Base"] and listo(), "no borró la lista anterior")
 
     js("window.conCache = original; pywebview.api.abrir_respaldo = async () => '{}';")
     esperar(lambda: js("!document.getElementById('restaurar').disabled"), "no reactivó los botones")
@@ -104,20 +117,19 @@ def probar(ventana, d):
     js("document.getElementById('nueva').click()")
     assert js("document.getElementById('nombre').value") == "Lista 2"
     js("document.getElementById('guardar').click()")
-    esperar(lambda: nombres() == ["", "Lista 2"] and guardada() == [], "no creó la lista")
+    esperar(lambda: nombres() == ["Base", "Lista 2"] and guardada() == [], "no creó la lista")
     esperar(listo, "no reactivó los botones")
     js("document.getElementById('renombrar').click(); document.getElementById('nombre').value = 'No'; document.getElementById('cancelar').click()")
     esperar(lambda: js("!document.getElementById('nombrar').open"), "no se cerró al cancelar")
     time.sleep(0.3)
-    assert nombres() == ["", "Lista 2"], "cambió el nombre al cancelar"
+    assert nombres() == ["Base", "Lista 2"], "cambió el nombre al cancelar"
     js("document.getElementById('renombrar').click(); document.getElementById('nombre').value = 'Torneo'; document.getElementById('guardar').click()")
-    esperar(lambda: nombres() == ["", "Torneo"], "no cambió el nombre")
+    esperar(lambda: nombres() == ["Base", "Torneo"], "no cambió el nombre")
     js("anade('2 Judge')")
     esperar(lambda: guardada() == [carta("Judge", 2)], "no añadió a la lista nueva")
     esperar(listo, "no reactivó los botones")
     assert leido()["listas"][0]["coleccion"] == [carta("Switch", 4)], "tocó la otra lista"
 
-    elegir = lambda i: js("{ const s = document.getElementById('listas'); s.value = %d; s.onchange(); }" % i)
     antes = leido()
     js("window.seguir = null; window.conCache = async c => { await new Promise(r => window.seguir = r); return original(c); };")
     elegir(0)
@@ -129,18 +141,50 @@ def probar(ventana, d):
     esperar(listo, "no reactivó los botones")
     assert js("document.querySelector('#resultado article strong').textContent") == "Switch"
 
-    # Un respaldo de una lista reemplaza solo la actual; uno de varias, todas
+    # Búsqueda en las demás listas y faltantes que están en otra
+    busca = lambda t: js("{ const b = document.getElementById('buscar'); b.value = '%s'; b.oninput(); }" % t)
+    busca("juez")
+    assert js("document.querySelector('#otras button').textContent") == "2 × Judge · Torneo" and not js("document.getElementById('nada').textContent")
+    js("document.querySelector('#otras button').click()")
+    esperar(lambda: leido()["actual"] == 1 and listo(), "no abrió la otra lista")
+    assert js("document.querySelectorAll('article:not([hidden])').length") == 1 and not js("document.getElementById('otras').textContent")
+    busca("")
+    js("uso.cartas.switch = { nombre: 'Switch', set: '', numero: '', listas: 60, copias: 60, mazos: {} }; pintar()")
+    assert "La tienes en: Base" in js("[...document.querySelectorAll('#faltan article')].find(a => a.textContent.includes('Switch')).textContent")
+    assert "La tienes" not in js("[...document.querySelectorAll('#faltan article')].find(a => a.textContent.includes('Night')).textContent")
+
+    # Copiar y mover entre listas
+    llevar = lambda n, boton: js("document.querySelector('#resultado article .ver').click(); document.querySelector('.llevar input').value = %d; document.querySelector('.llevar [value=%s]').click()" % (n, boton))
+    cartas_de = lambda i: leido()["listas"][i]["coleccion"]
+    llevar(3, "mover")
+    assert js("document.getElementById('ficha').open"), "aceptó más copias de las que hay"
+    js("document.getElementById('ficha').close()")
+    llevar(1, "copiar")
+    esperar(lambda: cartas_de(0) == [carta("Switch", 4), carta("Judge", 1)] and cartas_de(1) == [carta("Judge", 2)], "no copió")
+    llevar(1, "mover")
+    esperar(lambda: cartas_de(0) == [carta("Switch", 4), carta("Judge", 2)] and cartas_de(1) == [carta("Judge", 1)], "no movió una")
+    llevar(1, "mover")
+    esperar(lambda: cartas_de(0) == [carta("Switch", 4), carta("Judge", 3)] and cartas_de(1) == [], "no movió la última")
+
+    # Aviso de versión
+    js("window.json = async () => ({ tag_name: 'v1.10.0' }); pywebview.api.version = async () => '1.9.0'; buscarVersion()")
+    esperar(lambda: "v1.10.0" in js("document.getElementById('version').textContent"), "no avisó de la versión")
+
+    # Un respaldo de una lista se añade aparte, o llena la actual si está vacía; uno de varias las reemplaza todas
     respaldar = lambda dato: js(f"pywebview.api.abrir_respaldo = async () => {json.dumps(json.dumps(dato))}; document.getElementById('restaurar').click();")
     respaldar({"coleccion": [carta("Judge", 1)], "manual": {}})
-    esperar(lambda: guardada() == [carta("Judge", 1)], "no restauró la lista")
+    esperar(lambda: guardada() == [carta("Judge", 1)], "no llenó la lista vacía")
     esperar(listo, "no reactivó los botones")
-    assert leido()["listas"][1] == antes["listas"][1], "restaurar una lista tocó otra"
+    respaldar({"listas": [{"nombre": "Torneo", "coleccion": [carta("Switch", 1)], "manual": {}}], "actual": 0})
+    esperar(lambda: nombres() == ["Base", "Torneo", "Torneo (2)"] and guardada() == [carta("Switch", 1)], "no añadió la lista aparte")
+    esperar(listo, "no reactivó los botones")
+    assert cartas_de(1) == [carta("Judge", 1)] and cartas_de(0) == [carta("Switch", 4), carta("Judge", 3)], "restaurar una lista tocó otra"
     respaldar(antes)
     esperar(lambda: leido() == antes, "no restauró todas las listas")
     esperar(listo, "no reactivó los botones")
 
     js("document.getElementById('borrar').click()")
-    esperar(lambda: nombres() == [""] and guardada() == [carta("Switch", 4)], "no borró solo la lista actual")
+    esperar(lambda: nombres() == ["Base"] and guardada() == [carta("Switch", 4)], "no borró solo la lista actual")
     esperar(listo, "no reactivó los botones")
     copia = max((d / "copias").glob("*-*-*-*.json"))
     assert json.loads(copia.read_text("utf-8")) == antes, "borró sin copia"
@@ -168,7 +212,7 @@ with tempfile.TemporaryDirectory() as t:
     }
     for nombre, dato in datos.items():
         (d / f"{nombre}.json").write_text(json.dumps(dato), "utf-8")
-    ventana = webview.create_window("Prueba de Staples TCG", servidor(d), js_api=Api(d), hidden=True)
+    ventana = webview.create_window("Prueba de Staples TCG", servidor(d), js_api=ApiPrueba(d), hidden=True)
 
     def correr():
         try:

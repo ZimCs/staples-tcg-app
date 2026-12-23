@@ -6,6 +6,7 @@ import bottle, webview
 # Windows: %APPDATA%\staples-tcg. Linux: ~/.local/share/staples-tcg.
 CARPETA = Path(os.environ.get("APPDATA", Path.home() / ".local/share")) / "staples-tcg"
 SITIOS = {"images.pokemontcg.io", "images.scrydex.com", "assets.tcgdex.net", "limitlesstcg.nyc3.cdn.digitaloceanspaces.com"}
+VERSION = "1.5.0"  # La etiqueta vX.Y.Z tiene que coincidir.
 TIPOS = ("Staples TCG (*.json)",)
 
 
@@ -13,6 +14,9 @@ class Api:
     """Lo que index.html llama con window.pywebview.api."""
     def __init__(self, carpeta=CARPETA):
         self._carpeta = carpeta
+
+    def version(self):
+        return VERSION
 
     def _ruta(self, nombre):
         if nombre not in ("coleccion", "uso", "cartas", "ajustes"):
