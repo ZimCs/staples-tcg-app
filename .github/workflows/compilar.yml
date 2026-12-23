@@ -1,0 +1,52 @@
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt pyinstaller
+      - run: node test.js
+      - run: python test_main.py
+      - run: python test_interfaz.py
+      - run: python empaquetar/licencias.py LICENCIAS-DE-TERCEROS.txt
+      - run: pyinstaller --onefile --windowed --name staples-tcg --add-data "index.html;." --add-data "clasificar.js;." --add-data "idiomas.js;." --add-data "LICENSE;." --add-data "LICENCIAS-DE-TERCEROS.txt;." main.py
+      - run: python empaquetar/probar.py dist/staples-tcg.exe
+      - run: mv LICENCIAS-DE-TERCEROS.txt dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            dist/staples-tcg.exe
+            dist/LICENCIAS-DE-TERCEROS.txt
+          if-no-files-found: error
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staples TCG</title>
+<style>
+  :root { color-scheme: dark; --c: #29435f; --fondo: #0b1a2c; --panel: #12263d; --borde: #29435f; --texto: #edf3f9; --suave: #a9bccf; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; padding: 0 16px 60px; max-width: 1300px; background: var(--fondo); color: var(--texto); font: 16px/1.45 system-ui, sans-serif; }
+  html { scroll-behavior: smooth; scroll-padding-top: 130px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  #barra { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0 -16px 16px; padding: 12px 16px; border-bottom: 1px solid var(--borde); background: var(--fondo); }
+  h1 { margin: 0; font-size: 1.4rem; }
+  p { margin: 0 0 12px; } .suave, small { color: var(--suave); }
+  [hidden] { display: none !important; }
+  #buscar { flex: 1 1 200px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; }
+  textarea { width: 100%; height: 130px; padding: 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--panel); color: inherit; font: 14px/1.4 ui-monospace, monospace; }
+  button { margin: 8px 0 16px; padding: 10px 22px; border: 0; border-radius: 8px; background: #ffd23f; color: #1b1b1b; font: 600 1rem system-ui; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  :focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; } nav:empty { display: none; }
+  /* En ventanas estrechas, una sola fila que se desliza: así la barra no tapa las cartas. */
+  @media (max-width: 800px) { nav { flex-wrap: nowrap; overflow-x: auto; } }
+  details { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--borde); border-radius: 10px; }
+  summary { font-weight: 600; cursor: pointer; } details[open] summary { margin-bottom: 10px; }
+  nav a { padding: 4px 10px; border-radius: 6px; background: var(--c); color: #fff; white-space: nowrap; font-size: .82rem; font-weight: 600; text-decoration: none; }
+  section { margin-bottom: 26px; border: 1px solid var(--c); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  section > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding: 8px 16px; background: var(--c); color: #fff; }
+  h2 { margin: 0; font-size: 1.15rem; } h2 span { font-weight: 400; font-size: .85rem; }
+  .cartas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; padding: 14px; }
+  .vacia { padding: 12px 16px; margin: 0; }
+  article { display: flex; flex-direction: column; gap: 5px; font-size: .86rem; }
+  .foto { position: relative; aspect-ratio: 63/88; border-radius: 8px; background: #0b1a2c; }
+  .foto img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+  .ver { width: 100%; height: 100%; margin: 0; padding: 0; background: none; color: inherit; }
+  .ver:hover { box-shadow: 0 0 0 3px #8fc7ff; }
+  .frecuencia { height: 5px; border-radius: 3px; background: var(--borde); }
+  .frecuencia i { display: block; height: 100%; border-radius: 3px; background: #ffd23f; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips span { padding: 1px 7px; border-radius: 5px; background: #29435f; font-size: .76rem; }
+  .chips .staple { background: #ffd23f; color: #1b1b1b; font-weight: 700; }
+  .foto label { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; border-radius: 6px; background: #000d; font-weight: 700; }
+  .foto input { width: 3.4em; padding: 2px; border: 1px solid var(--suave); border-radius: 4px; background: #000; color: #fff; font: inherit; }
+  button.menor { margin: 0; padding: 6px 12px; background: #29435f; color: var(--texto); font-size: .85rem; }
+  .respaldo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  dialog { width: min(720px, 94vw); max-height: 90vh; padding: 20px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); }
+  dialog::backdrop { background: #000a; }
+  .ficha { display: flex; flex-wrap: wrap; gap: 20px; }
+  .ficha img { width: 240px; max-width: 100%; align-self: flex-start; border-radius: 10px; }
+  .ficha > div { flex: 1 1 260px; } .ficha h3 { margin: 14px 0 4px; font-size: 1rem; } .ficha p { margin: 0 0 6px; }
+  select { display: block; width: 100%; margin-top: 4px; padding: 6px; border: 1px solid var(--borde); border-radius: 5px; background: var(--fondo); color: inherit; }
+  footer { font-size: .85rem; }
+  a { color: #8fc7ff; }
+</style>
+<header id="barra">
+  <h1>Staples TCG</h1>
+  <input type="search" id="buscar" data-t-placeholder="buscar" data-t-aria-label="buscar">
+  <button class="menor" id="idioma" data-t="otroIdioma"></button>
+  <nav id="separadores" data-t-aria-label="separadores"></nav>
+</header>
+<details id="panel" open>
+  <summary data-t="panel"></summary>
+  <form id="formulario">
+    <label for="lista" data-t="pega"></label>
+    <textarea id="lista" spellcheck="false" placeholder="Trainer: 8&#10;4 Lillie's Determination MEG 119&#10;4 Ultra Ball MEG 131"></textarea>
+    <button disabled data-t="anadir"></button>
+  </form>
+  <div class="respaldo">
+    <button class="menor" id="exportar" disabled data-t="exportar"></button>
+    <button class="menor" id="restaurar" disabled data-t="restaurar"></button>
+    <button class="menor" id="vaciar" disabled data-t="vaciar"></button>
+  </div>
+  <p class="suave" data-t="seGuarda"></p>
+</details>
+<div id="estado" role="status"></div>
+<p id="uso" class="suave"></p>
+<p id="nada" role="status"></p>
+<main id="resultado"></main>
+<footer class="suave"><span data-t="pie"></span> <a href="https://github.com/ZimCs/staples-tcg-app" target="_blank" rel="noopener" data-t="codigo"></a></footer>
+<dialog id="ficha" aria-labelledby="titulo"></dialog>
+<script src="clasificar.js"></script>
+<script src="idiomas.js"></script>
+<script>
+const DATOS = 'https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/';
+const TORNEOS = 'https://play.limitlesstcg.com/api/tournaments';
+const TCGDEX = 'https://api.tcgdex.net/v2';
+const $ = id => document.getElementById(id);
+
+// ES o EN: el elegido con el botón o, la primera vez, el del sistema.
+let idioma = navigator.language.startsWith('es') ? 'es' : 'en', ultimoEstado = ['abrir'];
+function tx(clave, ...datos) {
+  const texto = TEXTOS[idioma][clave];
+  return typeof texto === 'function' ? texto(...datos) : texto;
+}
+const detalle = e => TEXTOS[idioma][e.message] ?? e.message;
+const nombreDe = k => idioma === 'es' ? k.nombre : k.original;
+
+function decir(...mensaje) {
+  ultimoEstado = mensaje;
+  $('estado').textContent = tx(...mensaje);
+}
+
+function aplicarIdioma() {
+  document.documentElement.lang = idioma;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx(e.dataset.t);
+  for (const a of ['placeholder', 'aria-label']) for (const e of document.querySelectorAll(`[data-t-${a}]`)) e.setAttribute(a, tx(e.getAttribute(`data-t-${a}`)));
+  decir(...ultimoEstado);
+}
+
+async function json(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`${r.status}, ${new URL(url).host}`);
+  return r.json();
+}
+function el(tag, props = {}, ...hijos) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...hijos);
+  return e;
+}
+
+// Datos de cartas
+const sets = {};
+let cache;
+const bajarSet = id => sets[id] ??= json(`${DATOS}cards/en/${id}.json`).catch(e => { delete sets[id]; throw e; });
+
+async function buscarEnTcgdex({ nombre, numero }) {
+  const lista = (await json(`${TCGDEX}/en/cards?name=eq:${encodeURIComponent(nombre)}`)).filter(c => !c.image?.includes('/tcgp/'));
+  const mismoNumero = c => numero && c.localId.replace(/^0+/, '') === numero;
+  const orden = [...lista.filter(mismoNumero), ...lista.filter(c => !mismoNumero(c)).reverse()].slice(0, 6);
+  const fichas = (await Promise.allSettled(orden.map(c => json(`${TCGDEX}/en/cards/${c.id}`)))).flatMap(r => r.value ?? []);
+  const f = fichas.find(f => f.effect || f.attacks?.length) ?? fichas[0];
+  return f && { ...deTcgdex(f), tcgdex: f.id };
+}
+
+function deTcgdex(f) {
+  return {
+    supertype: f.category === 'Pokemon' ? 'Pokémon' : f.category, name: f.name, evolvesFrom: f.evolveFrom,
+    rules: f.effect ? [f.effect] : [], subtypes: [f.trainerType ?? f.stage].filter(Boolean),
+    abilities: f.abilities?.map(a => ({ name: a.name, text: a.effect })),
+    attacks: f.attacks?.map(a => ({ name: a.name, damage: String(a.damage ?? ''), text: a.effect })),
+    images: f.image && { small: `${f.image}/low.webp` },
+  };
+}
+
+// Cartas de una expansión en español, por su código de lista (MEG, TWM…).
+const setsEs = {};
+const bajarSetEs = codigo => setsEs[codigo] ??= json(`${TCGDEX}/en/sets?abbreviation.official=eq:${encodeURIComponent(codigo === 'PR-SV' ? 'SVP' : codigo)}`)
+  .then(ids => Promise.all(ids.map(s => json(`${TCGDEX}/es/sets/${s.id}`)))).then(r => r.flatMap(s => s.cards))
+  .catch(e => { delete setsEs[codigo]; throw e; });
+const mismoNumeroEs = async c => (await bajarSetEs(c.set)).filter(e => e.localId.replace(/^0+/, '') === c.numero);
+
+// Nombre en inglés de una carta escrita en español.
+async function enIngles(c) {
+  const lista = c.set ? await mismoNumeroEs(c) : (await json(`${TCGDEX}/es/cards?name=eq:${encodeURIComponent(c.nombre)}`)).filter(e => !e.image?.includes('/tcgp/'));
+  const e = lista.findLast(e => normalizar(e.name).startsWith(normalizar(c.nombre)));
+  return e && (await json(`${TCGDEX}/en/cards/${e.id}`)).name;
+}
+
+async function enEspanol(c) {
+  let id = c.tcgdex;
+  // En 30C hay dos cartas con el mismo número.
+  if (!id) for (const e of await mismoNumeroEs(c)) if (normalizar((await json(`${TCGDEX}/en/cards/${e.id}`)).name).startsWith(normalizar(c.nombre))) id = e.id;
+  if (!id) return;
+  const { name, rules, subtypes, abilities, attacks } = deTcgdex(await json(`${TCGDEX}/es/cards/${id}`));
+  return { name, rules, subtypes, abilities, attacks };
+}
+
+async function traducir(cartas) {
+  if (idioma !== 'es') return;
+  let hay = false;
+  for (const c of cartas) {
+    if (c.es || c.supertype === '?' || esEnergiaBasica(c.nombre) || !(c.set || c.tcgdex)) continue;
+    try {
+      const es = await enEspanol(c);
+      if (es) { c.es = cache.cartas[claveCarta(c)].es = es; hay = true; }
+    } catch (e) { console.warn(c.nombre, e); }
+  }
+  if (hay) guardarCache();
+}
+
+async function conCache(cartas) {
+  cache ??= await pywebview.api.leer('cartas').then(JSON.parse).catch(() => null) ?? { cartas: {}, padre: {} };
+  const faltan = cartas.filter(c => !cache.cartas[claveCarta(c)]);
+  if (faltan.length) {
+    const nuevas = await buscarCartas(faltan);
+    for (const [i, c] of nuevas.mazo.entries()) if (c.supertype !== '?') {
+      const { cantidad, nombre, set, numero, ...dato } = c;
+      faltan[i].nombre = nombre;
+      cache.cartas[claveCarta(faltan[i])] = dato;
+    }
+    Object.assign(cache.padre, Object.fromEntries(nuevas.padre));
+    guardarCache();
+  }
+  return { mazo: cartas.map(c => ({ supertype: '?', name: c.nombre, ...cache.cartas[claveCarta(c)], ...c })), padre: Object.entries(cache.padre) };
+}
+
+async function buscarCartas(cartas) {
+  const padre = new Map(), porCodigo = {};
+  let indice = [];
+  try { indice = await json(`${DATOS}sets/en.json`); } catch (e) { console.warn(e); }
+  await Promise.all([...new Set(cartas.map(c => c.set).filter(Boolean))].map(async codigo => {
+    const ids = indice.filter(s => s.ptcgoCode === codigo || s.id === codigo.toLowerCase()).map(s => s.id);
+    porCodigo[codigo] = (await Promise.allSettled(ids.map(bajarSet))).flatMap(r => r.value ?? []);
+    for (const c of porCodigo[codigo]) if (c.evolvesFrom) padre.set(c.name, c.evolvesFrom);
+  }));
+  const buscar = async c => {
+    let dato;
+    if (esEnergiaBasica(c.nombre)) dato = { supertype: 'Energy', name: c.nombre, subtypes: ['Basic'] };
+    dato ??= porCodigo[c.set]?.find(d => d.number === c.numero && normalizar(d.name).startsWith(normalizar(c.nombre)));
+    if (!dato) try { dato = await buscarEnTcgdex(c); } catch (e) { console.warn(c.nombre, e); }
+    return dato && { ...dato, ...c };
+  };
+  const mazo = await Promise.all(cartas.map(async c => {
+    let carta = await buscar(c);
+    if (!carta) try {
+      const nombre = await enIngles(c);
+      if (nombre) carta = await buscar({ ...c, nombre });
+    } catch (e) { console.warn(c.nombre, e); }
+    return carta ?? { supertype: '?', name: c.nombre, ...c };
+  }));
+  return { mazo, padre };
+}
+
+// Uso en torneos
+async function leerUso() {
+  const previo = await pywebview.api.leer('uso').then(JSON.parse).catch(() => null);
+  // La versión 1.0 guardaba el uso sin nombre ni imagen.
+  if (previo && Date.now() - previo.fecha < 864e5 && Object.values(previo.cartas)[0]?.nombre) return previo;
+  return bajarUso().catch(e => { console.warn(e); return previo; });
+}
+
+async function bajarUso() {
+  // Límite de la API: 50 peticiones cada 5 minutos.
+  const torneos = (await json(`${TORNEOS}?game=PTCG&format=STANDARD&limit=50`)).filter(t => t.players >= 50).slice(0, 8);
+  const respuestas = (await Promise.allSettled(torneos.map(t => json(`${TORNEOS}/${t.id}/standings`)))).flatMap(r => r.value ? [r.value] : []);
+  const uso = { fecha: Date.now(), torneos: respuestas.length, listas: 0, cartas: {} };
+  for (const { decklist, deck } of respuestas.flat()) {
+    if (!decklist) continue;
+    uso.listas++;
+    const copias = {};
+    for (const c of ['pokemon', 'trainer', 'energy'].flatMap(k => decklist[k] ?? [])) {
+      const n = normalizar(c.name);
+      copias[n] = (copias[n] ?? 0) + c.count;
+      uso.cartas[n] ??= { nombre: c.name, set: c.set, numero: c.number, listas: 0, copias: 0, mazos: {} };
+    }
+    for (const [n, k] of Object.entries(copias)) {
+      const u = uso.cartas[n];
+      u.listas++; u.copias += k;
+      if (deck?.name) u.mazos[deck.name] = (u.mazos[deck.name] ?? 0) + 1;
+    }
+  }
+  if (!uso.listas) throw new Error('Limitless no devolvió listas');
+  if (respuestas.length === torneos.length) pywebview.api.escribir('uso', JSON.stringify(uso)).catch(console.warn);
+  return uso;
+}
+
+// Pantalla
+let mazo = [], padre = new Map(), uso = null, manual = {}, cola = Promise.resolve();
+const claveManual = c => normalizar(c.nombre) + (c.supertype === 'Pokémon' ? `|${c.set}|${c.numero}` : '');
+const basicas = cartas => cartas.map(({ cantidad, nombre, set, numero }) => ({ cantidad, nombre, set, numero }));
+const usoDe = c => uso?.cartas[normalizar(c.nombre)];
+const num = x => x.toLocaleString(idioma, { maximumFractionDigits: 1 });
+const pct = x => num(x) + (idioma === 'es' ? ' %' : '%');
+
+const respaldo = () => JSON.stringify({ coleccion: basicas(mazo), manual });
+// En cola, para que se guarde en orden.
+function guardarTodo() {
+  const texto = respaldo();
+  cola = cola.then(() => pywebview.api.escribir('coleccion', texto)).catch(e => alert(tx('noGuarde', detalle(e))));
+}
+
+function guardarCache() {
+  cola = cola.then(() => pywebview.api.escribir('cartas', JSON.stringify(cache))).catch(console.warn);
+}
+
+// Para verlas luego sin conexión.
+async function guardarImagenes(cartas) {
+  for (const c of cartas) { const img = new Image(); ponerImagen(c, img); await img.decode().catch(() => {}); }
+}
+
+function ponerImagen(c, img) {
+  const limitless = c.set && `https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/${c.set}/${c.set}_${c.numero.padStart(3, '0')}_R_EN_LG.png`;
+  const fuentes = [c.images?.small, limitless].filter(Boolean);
+  img.onerror = () => img.replaceWith(c.nombre);
+  img.src = `/imagen?${new URLSearchParams(fuentes.map(u => ['u', u]))}`;
+}
+
+const TIPOS = /(Colorless|Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Dragon|Fairy)(?=[A-Z])/g;
+const legible = t => (t ?? '').replace(/\{(\w)\}/g, (s, l) => tx('simbolos')[l] ? `[${tx('simbolos')[l]}]` : s).replace(TIPOS, '$1 ').replace(/([a-z)][.:])(?=[A-Z•])/g, '$1 ').replace(/\s+/g, ' ').trim();
+
+function abrirFicha(c) {
+  const t = idioma === 'es' && c.es || c;
+  const bloque = (titulo, ...textos) => [el('h3', {}, titulo), ...textos.filter(Boolean).map(t => el('p', {}, legible(t)))];
+  const datos = el('div', {}, el('h2', { id: 'titulo' }, c.nombre), el('small', {}, [t.name !== c.nombre && t.name, ...(t.subtypes ?? []), c.set, c.numero].filter(Boolean).join(' · ')));
+  const reglas = c.supertype === 'Pokémon' ? [] : (t.rules ?? []).filter(r => !REGLAMENTO.test(r));
+  if (reglas.length) datos.append(...bloque(tx('efecto'), ...reglas));
+  for (const a of t.abilities ?? []) datos.append(...bloque(tx('habilidad', a.name), a.text));
+  for (const a of t.attacks ?? []) datos.append(...bloque(tx('ataque', a.name) + (a.damage ? ` (${a.damage})` : ''), a.text));
+  if (c.supertype === '?') datos.append(...bloque(tx('efecto'), tx('sinTexto')));
+  else if (idioma === 'es' && !c.es && !esEnergiaBasica(c.nombre)) datos.append(el('p', { className: 'suave' }, tx('sinTraducir')));
+  const u = usoDe(c);
+  if (uso) datos.append(...bloque(tx('usoTorneos'), u ? tx('usoCarta', u.listas, uso.listas, pct(100 * u.listas / uso.listas), num(u.copias / u.listas)) : tx('noAparece')));
+  const mazos = Object.entries(u?.mazos ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (mazos.length) datos.append(el('p', {}, tx('mazos')), el('ul', {}, ...mazos.map(([n, k]) => el('li', {}, `${n}: ${pct(100 * k / u.listas)}`))));
+  if (c.set) datos.append(el('p', {}, el('a', { href: `https://limitlesstcg.com/cards/${c.set}/${c.numero}`, target: '_blank', rel: 'noopener' }, tx('limitless'))));
+  if (mazo.includes(c)) {
+    const automatico = nombreDe(CATEGORIAS.find(k => k.id === categorizar(c, mazo, padre)));
+    const mover = el('select', {}, el('option', { value: '' }, tx('automatico', automatico)), ...CATEGORIAS.map(k => el('option', { value: k.id }, nombreDe(k))));
+    mover.value = manual[claveManual(c)] ?? '';
+    mover.onchange = () => {
+      if (mover.value) manual[claveManual(c)] = mover.value; else delete manual[claveManual(c)];
+      guardarTodo(); pintar();
+    };
+    datos.append(el('label', {}, tx('separador'), mover));
+  }
+  const img = el('img', { alt: '' }), cuerpo = el('div', { className: 'ficha' }, img, datos);
+  ponerImagen(c, img);
+  $('ficha').replaceChildren(cuerpo, el('form', { method: 'dialog' }, el('button', { className: 'menor', autofocus: true }, tx('cerrar'))));
+  $('ficha').showModal();
+}
+
+function foto(c, abrir, ...encima) {
+  const img = el('img', { alt: '', loading: 'lazy' });
+  ponerImagen(c, img);
+  return el('div', { className: 'foto' }, el('button', { className: 'ver', ariaLabel: tx('verFicha', c.nombre), onclick: abrir }, img), ...encima);
+}
+
+function barraDeUso(frecuencia) {
+  const lleno = el('i');
+  lleno.style.width = `${frecuencia}%`;
+  return [el('div', { className: 'frecuencia' }, lleno), el('div', {}, tx('deLosMazos', pct(frecuencia)))];
+}
+
+function pintarCarta(c) {
+  const frecuencia = uso && 100 * (usoDe(c)?.listas ?? 0) / uso.listas;
+  const funciones = c.supertype === 'Pokémon' ? clasificar((c.abilities ?? []).map(a => a.text ?? '')) : c.supertype === 'Trainer' ? clasificar(c.rules ?? []) : [];
+  const chips = el('div', { className: 'chips' });
+  if (frecuencia >= STAPLE && c.supertype === 'Trainer') chips.append(el('span', { className: 'staple' }, 'Staple'));
+  if (c.subtypes?.includes('Stadium')) chips.append(el('span', {}, tx('estadio')));
+  chips.append(...funciones.map(f => el('span', {}, FUNCIONES[f][idioma === 'es' ? 1 : 2])));
+
+  const cantidad = el('input', { type: 'number', min: 0, step: 1, value: c.cantidad, title: tx('quitar'), ariaLabel: tx('cantidad', c.nombre) });
+  cantidad.onchange = () => {
+    const n = cantidad.valueAsNumber;
+    if (n === 0 && confirm(tx('confirmaQuitar', c.nombre))) { mazo.splice(mazo.indexOf(c), 1); guardarTodo(); pintar(); return; }
+    if (Number.isInteger(n) && n > 0) { c.cantidad = n; guardarTodo(); ponerTotales(); }
+    cantidad.value = c.cantidad;
+  };
+  const carta = el('article', {}, foto(c, () => abrirFicha(c), el('label', {}, '× ', cantidad)), el('strong', {}, c.nombre), ...(uso ? barraDeUso(frecuencia) : []), chips);
+  carta.busca = () => normalizar(`${c.nombre} ${c.es?.name ?? ''} ${c.set} ${c.numero}`);
+  return carta;
+}
+
+function pintarFaltante(c) {
+  const abrir = async ev => {
+    const boton = ev.currentTarget;
+    boton.disabled = true;
+    try {
+      const [carta] = (await conCache([{ cantidad: 0, nombre: c.nombre, set: c.set ?? '', numero: c.numero ?? '' }])).mazo;
+      await traducir([carta]);
+      abrirFicha(carta);
+    } finally { boton.disabled = false; }
+  };
+  const carta = el('article', {}, foto(c, abrir), el('strong', {}, c.nombre), ...barraDeUso(100 * c.listas / uso.listas),
+    el('div', {}, tx('copias', num(c.copias / c.listas))));
+  carta.busca = () => normalizar(c.nombre);
+  return carta;
+}
+
+function ponerTotales() {
+  const suma = cartas => cartas.reduce((s, c) => s + c.cantidad, 0);
+  for (const k of CATEGORIAS) for (const e of document.querySelectorAll(`[data-total=${k.id}]`)) e.textContent = `${nombreDe(k)} · ${suma(mazo.filter(c => c.categoria === k.id))} `;
+  const sinDatos = mazo.filter(c => c.supertype === '?').map(c => c.nombre);
+  decir('totales', suma(mazo), mazo.length);
+  if (sinDatos.length) $('estado').textContent += tx('noEncontre', sinDatos.join(', '));
+}
+
+function pintar() {
+  for (const c of mazo) c.categoria = manual[claveManual(c)] ?? categorizar(c, mazo, padre);
+  const enlaces = [], secciones = [];
+  for (const k of CATEGORIAS) {
+    const suyas = mazo.filter(c => c.categoria === k.id).sort((a, b) => (usoDe(b)?.listas ?? 0) - (usoDe(a)?.listas ?? 0));
+    const enlace = el('a', { href: `#${k.id}` }), total = el('b');
+    enlace.dataset.total = total.dataset.total = k.id;
+    const seccion = el('section', { id: k.id }, el('header', {}, el('h2', {}, total, idioma === 'es' ? el('span', {}, k.original) : ''), el('div', {}, idioma === 'es' ? k.ayuda : k.help)),
+      suyas.length ? el('div', { className: 'cartas' }, ...suyas.map(pintarCarta)) : el('p', { className: 'vacia suave' }, tx('ninguna')));
+    for (const e of [enlace, seccion]) e.style.setProperty('--c', k.color);
+    enlaces.push(enlace); secciones.push(seccion);
+  }
+  const faltan = uso ? faltantes(mazo, uso) : [];
+  if (faltan.length) {
+    enlaces.push(el('a', { href: '#faltan' }, tx('teFaltan', faltan.length)));
+    secciones.push(el('section', { id: 'faltan' }, el('header', {}, el('h2', {}, tx('faltan', faltan.length)), el('div', {}, tx('faltanAyuda', STAPLE))),
+      el('div', { className: 'cartas' }, ...faltan.map(pintarFaltante))));
+  }
+  $('separadores').replaceChildren(...enlaces);
+  $('resultado').replaceChildren(...secciones);
+  ponerTotales();
+  filtrar();
+}
+
+function ponerUso() {
+  $('uso').textContent = uso ? tx('uso', uso.listas, uso.torneos, new Date(uso.fecha).toLocaleDateString(idioma)) : tx('sinUso');
+}
+
+function activar(si) { for (const b of document.querySelectorAll('#formulario button, .respaldo button')) b.disabled = !si; }
+
+async function anadir(cartas) {
+  activar(false);
+  decir('buscando');
+  try {
+    const pendiente = uso ?? leerUso();
+    const nuevas = await conCache(sumar(mazo, cartas));
+    // Una carta escrita en español puede ser una que ya estaba.
+    mazo.push(...sumar(mazo, nuevas.mazo));
+    for (const [hijo, p] of nuevas.padre) padre.set(hijo, p);
+    guardarTodo();
+    pintar();
+    if (!uso && (uso = await pendiente)) pintar();
+    ponerUso();
+    traducir(nuevas.mazo);
+    guardarImagenes(nuevas.mazo);
+  } finally { activar(true); }
+}
+
+$('formulario').onsubmit = async ev => {
+  ev.preventDefault();
+  const { cartas, ignoradas } = leerLista($('lista').value);
+  if (!cartas.length) { decir('sinCartas'); return; }
+  await anadir(cartas);
+  $('lista').value = ignoradas.join('\n');
+  if (ignoradas.length) $('estado').textContent += tx('ignoradas');
+};
+
+$('exportar').onclick = async () => {
+  try {
+    const ruta = await pywebview.api.exportar(respaldo());
+    if (ruta) decir('exportado', ruta);
+  } catch (e) { decir('noExporte', detalle(e)); }
+};
+$('restaurar').onclick = async () => {
+  try {
+    const texto = await pywebview.api.abrir_respaldo();
+    if (!texto) return;
+    const nuevo = leerRespaldo(texto);
+    if (mazo.length && !confirm(tx('confirmaRestaurar', nuevo.coleccion.length))) return;
+    mazo = []; manual = nuevo.manual;
+    // Que no se pueda editar lo viejo mientras tanto: se guardaría una colección vacía.
+    $('resultado').replaceChildren(); $('separadores').replaceChildren();
+    await anadir(nuevo.coleccion);
+  } catch (e) { decir('noRestaure', detalle(e)); }
+};
+
+$('vaciar').onclick = async () => {
+  if (!mazo.length || !confirm(tx('confirmaVaciar', mazo.length))) return;
+  activar(false);
+  try {
+    await cola;
+    await pywebview.api.copiar();
+    mazo = []; manual = {};
+    guardarTodo();
+    pintar();
+    decir('listaNueva');
+  } catch (e) { decir('noVacie', detalle(e)); } finally { activar(true); }
+};
+
+function filtrar() {
+  const busca = normalizar($('buscar').value);
+  for (const s of document.querySelectorAll('section')) {
+    const cartas = [...s.querySelectorAll('article')];
+    for (const a of cartas) a.hidden = !a.busca().includes(busca);
+    s.hidden = !!busca && cartas.every(a => a.hidden);
+  }
+  $('nada').textContent = busca && !document.querySelector('section:not([hidden])') ? tx('nada') : '';
+}
+$('buscar').oninput = filtrar;
+$('ficha').onclick = ev => { if (ev.target === $('ficha')) $('ficha').close(); };
+
+$('idioma').onclick = () => {
+  idioma = idioma === 'es' ? 'en' : 'es';
+  pywebview.api.escribir('ajustes', JSON.stringify({ idioma })).catch(console.warn);
+  aplicarIdioma();
+  if (mazo.length) pintar();
+  if ($('uso').textContent) ponerUso();
+  traducir(mazo);
+};
+aplicarIdioma();
+
+addEventListener('pywebviewready', async () => {
+  const ajustes = await pywebview.api.leer('ajustes').then(JSON.parse).catch(() => null);
+  if (ajustes?.idioma in TEXTOS) { idioma = ajustes.idioma; aplicarIdioma(); }
+  try {
+    const texto = await pywebview.api.leer('coleccion');
+    const datos = texto ? leerRespaldo(texto) : { coleccion: [], manual: {} };
+    manual = datos.manual;
+    if (datos.coleccion.length) { $('panel').open = false; await anadir(datos.coleccion); }
+    else { decir('vacia'); activar(true); }
+  } catch (e) {
+    // Sin activar Añadir: guardar ahora pisaría el archivo dañado.
+    decir('noLei', detalle(e));
+    $('restaurar').disabled = false;
+  }
+});
+</script>
+</html>
